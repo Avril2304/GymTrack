@@ -119,6 +119,7 @@ GymTrack/
 | [docs/DEMO.md](docs/DEMO.md) | Simulador de datos de demostración, cron nocturno y scripts de limpieza |
 | [migrations/README.md](migrations/README.md) | Historial de migraciones SQL y guía para local vs. phpMyAdmin en hosting |
 | [database/README.md](database/README.md) | Detalle del dump inicial sanitizado y tablas requeridas |
+| [documentacion/](documentacion/README.md) | Informe final de LAB III, presentación del proyecto y videos/GIFs de demostración |
 
 ---
 

@@ -1,6 +1,16 @@
-# Documentación en video
+# Documentación
 
-Videos y GIFs de demostración de GymTrack para la presentación final de LAB III.
+Informe final, presentación y videos de demostración de GymTrack para la entrega final de LAB III.
+
+## Informe y presentación
+
+| Archivo | Contenido |
+|---|---|
+| [INFORME LAB III-Agostini-Ogas-Poletto.pdf](INFORME%20LAB%20III-Agostini-Ogas-Poletto.pdf) | Informe final del proyecto: antecedentes, objetivos, alcance, desarrollo y resultados (incluye los cambios pedidos tras la exposición), conclusiones y anexos. |
+| [Presentacion-PROYECTO FINAL LAB III-Agostini-Ogas-Poletto.pdf](Presentacion-PROYECTO%20FINAL%20LAB%20III-Agostini-Ogas-Poletto.pdf) | Diapositivas de la presentación del proyecto final. |
+
+## Videos y GIFs
+
 Las cuentas que aparecen son de demo (`@example.com`), salvo la de socia del video de multi-gimnasio.
 
 | Archivo | Qué muestra |
