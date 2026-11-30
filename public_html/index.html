@@ -83,18 +83,8 @@
     /* FORZAR QUE EL MODAL DE BORRAR ESTÉ SIEMPRE ENCIMA */
     #deleteConfirmModal { z-index: 100000 !important; }
 
-    /* EVITAR QUE LOS MODALES O TARJETAS RECORTEN EL MENÚ DESPLEGABLE */
-    #routineEditorModal .modal-dialog,
-    #routineEditorModal .modal-content,
-    #routineEditorModal .modal-body {
-        overflow: visible !important;
-    }
-    .exercise-card, .exercise-header {
-        overflow: visible !important;
-    }
-
-    /* ESTILOS PARA EL BUSCADOR AUTOCOMPLETE ESTILO CRISTAL AMPLIO */
-    .exercise-autocomplete-wrapper { position: relative; width: 100%; z-index: 1050; }
+    /* CAMPO DEL NOMBRE DEL EJERCICIO: funciona como botón que abre el selector */
+    .exercise-autocomplete-wrapper { position: relative; width: 100%; min-width: 0; }
     .exercise-search-input {
         background: transparent !important;
         border: none !important;
@@ -103,62 +93,98 @@
         font-size: 1rem !important;
         padding: 4px 0 !important;
         box-shadow: none !important;
+        cursor: pointer;
+        caret-color: transparent;
     }
     .exercise-search-input::placeholder {
         color: #888899 !important;
         font-weight: 500 !important;
     }
-    .exercise-dropdown-results {
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        right: 0;
-        max-height: 340px !important; /* Muestra 7-8 ejercicios a la vez */
-        overflow-y: auto !important;
-        background: rgba(16, 16, 22, 0.98) !important;
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 12px;
-        z-index: 99999 !important; /* Flota por encima de todo */
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.95);
+    #editor-auto-input { cursor: pointer; caret-color: transparent; }
+
+    /* SELECTOR DE EJERCICIOS: pantalla completa en el celular, panel centrado en la compu */
+    body.ex-picker-open { overflow: hidden; }
+    .ex-picker { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: stretch; justify-content: center; }
+    .ex-picker-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.65); }
+    .ex-picker-panel {
+        position: relative; display: flex; flex-direction: column;
+        width: 100%; height: 100%; height: 100dvh;
+        background: #121218; color: #fff;
+        animation: exPickerIn 0.18s ease-out;
     }
-    .exercise-dropdown-item {
-        padding: 10px 14px;
-        color: #ffffff !important;
-        font-weight: 600;
-        cursor: pointer;
+    @keyframes exPickerIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    .ex-picker-header {
+        padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 0.9rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        transition: all 0.15s ease;
+        background: #16161e;
     }
-    .exercise-dropdown-item:last-child { border-bottom: none; }
-    .exercise-dropdown-item:hover {
-        background: rgba(45, 156, 219, 0.35) !important;
-        color: #ffffff !important;
+    .ex-picker-search {
+        display: flex; align-items: center; gap: 10px;
+        background: #22222c; border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px; padding: 0 12px; height: 46px;
     }
-    .exercise-dropdown-item .badge {
-        background: rgba(45, 156, 219, 0.2) !important;
-        color: #2D9CDB !important;
+    .ex-picker-search:focus-within { border-color: #2D9CDB; }
+    .ex-picker-search > i { color: #888899; }
+    .ex-picker-search input {
+        flex: 1; min-width: 0; background: transparent; border: 0; outline: 0;
+        color: #fff; font-size: 16px; /* 16px evita el zoom automático de iOS */
+    }
+    .ex-picker-search input::placeholder { color: #777788; }
+    .ex-picker-search input::-webkit-search-cancel-button { display: none; }
+    .ex-picker-clear { background: none; border: 0; color: #888899; padding: 6px; font-size: 1rem; }
+    .ex-picker-chips {
+        display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .ex-picker-chips::-webkit-scrollbar { display: none; }
+    .ex-picker-chip {
+        flex-shrink: 0; border-radius: 999px; padding: 6px 14px; font-size: 0.82rem; font-weight: 600;
+        background: #22222c; color: #c9c9d6; border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ex-picker-chip.active { background: #2D9CDB; border-color: #2D9CDB; color: #fff; }
+    .ex-picker-count { padding: 8px 16px 4px; font-size: 0.75rem; color: #888899; font-weight: 600; }
+    .ex-picker-list {
+        flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+    .ex-pick-item {
+        display: flex; align-items: center; gap: 12px; min-height: 58px;
+        padding: 10px 16px; cursor: pointer;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        transition: background 0.12s ease;
+    }
+    .ex-pick-item:hover, .ex-pick-item:focus-visible { background: rgba(45, 156, 219, 0.14); outline: 0; }
+    .ex-pick-item:active { background: rgba(45, 156, 219, 0.24); }
+    .ex-pick-item.is-current { background: rgba(45, 156, 219, 0.1); box-shadow: inset 3px 0 0 #2D9CDB; }
+    .ex-pick-text { flex: 1; min-width: 0; }
+    .ex-pick-name { font-weight: 600; font-size: 0.95rem; line-height: 1.3; color: #fff; }
+    .ex-pick-meta { font-size: 0.75rem; color: #8f8fa3; margin-top: 2px; }
+    .ex-picker-more {
+        display: block; width: calc(100% - 32px); margin: 14px 16px; padding: 12px;
+        border-radius: 12px; background: #22222c; color: #2D9CDB; font-weight: 700;
         border: 1px solid rgba(45, 156, 219, 0.4);
-        font-weight: 600;
-        font-size: 0.72rem;
+    }
+    .ex-picker-empty { text-align: center; color: #9a9aac; padding: 48px 24px; }
+    .ex-picker-empty > i { font-size: 1.6rem; display: block; color: #555566; }
+    @media (min-width: 576px) {
+        .ex-picker { align-items: center; padding: 24px; }
+        .ex-picker-panel {
+            width: min(640px, 100%); height: min(760px, 88vh);
+            border-radius: 18px; overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        }
+        .ex-picker-header { padding-top: 14px; }
     }
 
-    /* Vista previa (video + cómo se hace) dentro del buscador de ejercicios */
-    .exercise-dropdown-item .ex-dd-name { min-width: 0; padding-right: 8px; }
-    .exercise-dropdown-item .ex-dd-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    /* Vista previa (video + cómo se hace) dentro del selector */
     .ex-dd-preview-btn {
-        width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+        width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
         display: inline-flex; align-items: center; justify-content: center;
         background: rgba(45, 156, 219, 0.15); color: #2D9CDB;
-        border: 1px solid rgba(45, 156, 219, 0.5); font-size: 0.72rem; padding: 0 0 0 2px;
+        border: 1px solid rgba(45, 156, 219, 0.5); font-size: 0.75rem; padding: 0 0 0 2px;
     }
     .ex-dd-preview-btn.active { background: #2D9CDB; color: #fff; }
-    .exercise-dropdown-results.has-preview { max-height: min(620px, 78vh) !important; }
     .ex-dd-preview {
         display: flex; gap: 14px; padding: 12px 14px;
         background: rgba(45, 156, 219, 0.08);
@@ -184,13 +210,19 @@
     /* "Cómo hacerlo" y sugerencia dentro de la tarjeta del ejercicio */
     .exercise-info { padding: 10px 16px 0; font-size: 0.8rem; color: #b8b8c8; line-height: 1.4; }
     .exercise-info .howto-label { color: #2D9CDB; font-weight: 700; }
+    .exercise-howto {
+        cursor: pointer;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .exercise-howto.expanded { display: block; -webkit-line-clamp: unset; }
     .exercise-reco {
-        margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+        margin-top: 8px; padding: 6px 10px; border-radius: 10px;
         background: rgba(255, 193, 7, 0.08); border: 1px solid rgba(255, 193, 7, 0.3); color: #f1e2b0;
     }
-    .exercise-reco .reco-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exercise-reco .reco-main { display: flex; align-items: center; gap: 6px; }
+    .exercise-reco .reco-text { flex: 1; min-width: 0; font-size: 0.78rem; line-height: 1.35; }
     .exercise-reco .reco-main b { color: #fff; }
-    .exercise-reco .btn-usar-reco { margin-left: auto; font-size: 0.72rem; padding: 2px 10px; }
+    .exercise-reco .btn-usar-reco { flex-shrink: 0; font-size: 0.72rem; padding: 3px 12px; }
     .exercise-reco .reco-why { background: none; border: 0; color: #f1e2b0; opacity: .8; padding: 0 2px; font-size: 0.8rem; }
     .exercise-reco .reco-detalle { margin-top: 6px; font-size: 0.75rem; color: #cfc6a6; }
     .vr-reco { font-size: 0.78rem; color: #f1e2b0; }
@@ -1034,7 +1066,7 @@
     </div>
   </div>
 
-  <div class="modal fade" id="routineEditorModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content modal-content-hevy"><div class="modal-header border-0 pb-0"><h5 class="fw-bold text-white" id="routine-editor-title">Editor de Rutina</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="editor-routine-id"><div class="mb-3"><label class="text-secondary small">Nombre de la Rutina</label><input type="text" id="editor-routine-name" class="form-control form-control-dark" placeholder="Ej: Pecho y Tríceps"></div><label class="text-secondary small mb-2">Ejercicios de la Rutina</label><div id="editor-exercises-list" class="mb-3"></div><div class="exercise-autocomplete-wrapper mb-3"><input type="text" id="editor-auto-input" class="form-control form-control-dark" placeholder="🔍 Toca para seleccionar o buscar ejercicio..." autocomplete="off"><div id="editor-dropdown-results" class="exercise-dropdown-results d-none"></div></div></div><div class="modal-footer border-0 pt-0"><button class="btn btn-primary w-100 rounded-pill fw-bold" onclick="guardarCambiosEditor()">Guardar Cambios</button></div></div></div></div>
+  <div class="modal fade" id="routineEditorModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content modal-content-hevy"><div class="modal-header border-0 pb-0"><h5 class="fw-bold text-white" id="routine-editor-title">Editor de Rutina</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="editor-routine-id"><div class="mb-3"><label class="text-secondary small">Nombre de la Rutina</label><input type="text" id="editor-routine-name" class="form-control form-control-dark" placeholder="Ej: Pecho y Tríceps"></div><label class="text-secondary small mb-2">Ejercicios de la Rutina</label><div id="editor-exercises-list" class="mb-3"></div><div class="exercise-autocomplete-wrapper mb-3"><input type="text" id="editor-auto-input" class="form-control form-control-dark" placeholder="➕ Tocá para agregar un ejercicio..." autocomplete="off" readonly></div></div><div class="modal-footer border-0 pt-0"><button class="btn btn-primary w-100 rounded-pill fw-bold" onclick="guardarCambiosEditor()">Guardar Cambios</button></div></div></div></div>
 
   <div class="modal fade" id="videoModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -1056,7 +1088,7 @@
 
   <!-- MODAL DE EJERCICIOS ALTERNATIVOS / SIMILARES -->
   <div class="modal fade" id="alternativesModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
       <div class="modal-content modal-content-hevy" style="background: rgba(18, 18, 26, 0.98); backdrop-filter: blur(15px); border: 1px solid rgba(45, 156, 219, 0.5);">
         <div class="modal-header border-secondary pb-2">
           <div>
@@ -1070,11 +1102,37 @@
             <span class="text-secondary small">Mismo grupo muscular:</span>
             <span class="badge bg-primary text-white" id="alt-muscle-badge">Pecho</span>
           </div>
-          <div id="alternatives-list" class="d-flex flex-column gap-2" style="max-height: 380px; overflow-y: auto;">
+          <div id="alternatives-list" class="d-flex flex-column gap-2">
             <!-- Inyectado vía JS -->
           </div>
         </div>
+        <div class="modal-footer border-secondary pt-2">
+          <button type="button" class="btn btn-outline-primary w-100 rounded-pill fw-bold" onclick="buscarOtroEjercicioDesdeVariantes()">
+            <i class="fas fa-search me-1"></i>Buscar otro ejercicio
+          </button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- SELECTOR DE EJERCICIOS (pantalla completa en el celular, panel centrado en la compu) -->
+  <div id="exercisePicker" class="ex-picker d-none" role="dialog" aria-modal="true" aria-labelledby="ex-picker-title">
+    <div class="ex-picker-backdrop" data-close></div>
+    <div class="ex-picker-panel">
+      <div class="ex-picker-header">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h6 id="ex-picker-title" class="fw-bold text-white mb-0">Elegir ejercicio</h6>
+          <button type="button" class="btn-close btn-close-white" data-close aria-label="Cerrar"></button>
+        </div>
+        <div class="ex-picker-search">
+          <i class="fas fa-search"></i>
+          <input type="search" id="ex-picker-input" placeholder="Buscar: curl, biceps, pecho, mancuerna..." autocomplete="off" enterkeyhint="search" aria-label="Buscar ejercicio">
+          <button type="button" class="ex-picker-clear d-none" aria-label="Borrar búsqueda"><i class="fas fa-times-circle"></i></button>
+        </div>
+        <div class="ex-picker-chips" id="ex-picker-chips" aria-label="Filtrar por zona"></div>
+      </div>
+      <div class="ex-picker-count" id="ex-picker-count"></div>
+      <div class="ex-picker-list" id="ex-picker-list"></div>
     </div>
   </div>
 
@@ -1082,12 +1140,11 @@
     <div class="exercise-card fade-in-up">
       <div class="exercise-header">
         <div class="d-flex gap-2 w-100 align-items-center">
-          <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center fw-bold flex-shrink-0" style="width:24px;height:24px;font-size:0.75rem;">1</div>
-          
+          <div class="exercise-num bg-primary text-white rounded-circle d-flex justify-content-center align-items-center fw-bold flex-shrink-0" style="width:24px;height:24px;font-size:0.75rem;">1</div>
+
           <div class="exercise-autocomplete-wrapper w-100">
-            <input type="text" class="form-control exercise-search-input bg-transparent border-0 text-white fw-bold shadow-none p-0 w-100 text-truncate" placeholder="🔍 Toca para seleccionar ejercicio..." autocomplete="off">
+            <input type="text" class="form-control exercise-search-input bg-transparent border-0 text-white fw-bold shadow-none p-0 w-100 text-truncate" placeholder="🔍 Tocá para elegir ejercicio..." autocomplete="off" readonly>
             <input type="hidden" class="exercise-select" value="">
-            <div class="exercise-dropdown-results d-none"></div>
           </div>
 
           <button type="button" class="btn btn-sm btn-dark text-info border-secondary btn-alternatives d-none flex-shrink-0" style="border-radius: 50%; width: 32px; height: 32px; padding: 0;" title="Ver variantes / ejercicios similares">
@@ -1607,6 +1664,22 @@
         new bootstrap.Modal(document.getElementById('alternativesModal')).show();
     };
 
+    // Desde "Variantes": abre el selector completo para cambiar el ejercicio de esa tarjeta
+    window.buscarOtroEjercicioDesdeVariantes = function() {
+        const cardEl = currentCardForAlternatives;
+        if (!cardEl) return;
+        const actualId = cardEl.querySelector('.exercise-select').value;
+        abrirSelectorEjercicios({
+            titulo: 'Cambiar ejercicio',
+            actualId: actualId,
+            onSelect: (ex) => {
+                asignarEjercicioACard(cardEl, ex);
+                const inst = bootstrap.Modal.getInstance(document.getElementById('alternativesModal'));
+                if (inst) inst.hide();
+            }
+        });
+    };
+
     window.replaceExerciseInCard = function(newId) {
         if (!currentCardForAlternatives) return;
         const newEx = allExercises.find(e => e.ID_Ejercicio == newId);
@@ -1620,11 +1693,13 @@
     };
 
     // =====================================================================
-    // BUSCADOR DE EJERCICIOS (se usa en "Registrar" y en el Editor de Rutina)
+    // SELECTOR DE EJERCICIOS (Registrar, Editor de Rutina y "Buscar otro" en variantes)
+    // En el celular se abre a pantalla completa y en la compu como panel centrado,
+    // así nunca queda tapado por otras tarjetas aunque haya muchos ejercicios cargados.
     // - Busca sin importar mayúsculas ni tildes ("biceps" encuentra "Bíceps").
     // - Varias palabras se buscan por separado ("curl biceps mancuerna").
-    // - Cada fila tiene un botón ▶ que abre ahí mismo el video + cómo se hace,
-    //   con un botón "Elegir"; tocar el nombre lo elige directo.
+    // - Filtros rápidos por zona (Pecho, Espalda, Piernas...).
+    // - Botón ▶ por fila: video + cómo se hace + "Elegir"; tocar la fila elige directo.
     // =====================================================================
     function filtrarEjercicios(query) {
         const palabras = normTxt(query).split(/\s+/).filter(Boolean);
@@ -1633,6 +1708,27 @@
             const txt = normTxt([e.nombre, e.body_part_es, e.target_muscle_es, e.equipment_es].join(' '));
             return palabras.every(p => txt.includes(p));
         });
+    }
+
+    // Zonas para los filtros rápidos. Se buscan también en el nombre y la descripción,
+    // porque los ejercicios propios (los del video) no tienen zona cargada.
+    const ZONAS_SELECTOR = [
+        { id: 'pecho',    label: 'Pecho',    claves: ['pecho', 'pectoral', 'press de banca', 'apertura', 'fondos'] },
+        { id: 'espalda',  label: 'Espalda',  claves: ['espalda', 'dorsal', 'remo', 'jalon', 'dominada', 'lumbar', 'trapecio', 'romboide'] },
+        { id: 'piernas',  label: 'Piernas',  claves: ['piernas', 'pierna', 'cuadriceps', 'isquio', 'femoral', 'gluteo', 'sentadilla', 'prensa', 'zancada', 'estocada', 'peso muerto', 'hip thrust', 'aductor', 'abductor', 'aduccion', 'abduccion'] },
+        { id: 'hombros',  label: 'Hombros',  claves: ['hombro', 'deltoide', 'press militar', 'elevacion lateral', 'elevacion frontal', 'arnold', 'face pull'] },
+        { id: 'brazos',   label: 'Brazos',   claves: ['brazos', 'biceps', 'triceps', 'curl', 'antebrazo'] },
+        { id: 'abdomen',  label: 'Abdomen',  claves: ['abdomen', 'abdominal', 'core', 'plancha', 'oblicuo', 'crunch'] },
+        { id: 'gemelos',  label: 'Gemelos',  claves: ['gemelo', 'pantorrilla'] },
+        { id: 'cardio',   label: 'Cardio',   claves: ['cardio', 'bicicleta', 'eliptico', 'cinta', 'salto', 'burpee'] },
+    ];
+
+    function ejercicioEnZona(ex, zonaId) {
+        const z = ZONAS_SELECTOR.find(x => x.id === zonaId);
+        if (!z) return true;
+        if (normTxt(ex.body_part_es) === z.id) return true;
+        const txt = normTxt([ex.nombre, ex.body_part_es, ex.target_muscle_es].join(' '));
+        return z.claves.some(c => txt.includes(c));
     }
 
     function htmlPreviewEjercicio(ex) {
@@ -1652,88 +1748,189 @@
             </div>`;
     }
 
-    function cerrarPreviews(dropdown) {
-        dropdown.querySelectorAll('.ex-dd-preview').forEach(p => p.remove());
-        dropdown.querySelectorAll('.ex-dd-preview-btn.active').forEach(b => b.classList.remove('active'));
-        dropdown.classList.remove('has-preview');
+    const selectorEj = { onSelect: null, zona: '', limite: 40, actualId: '' };
+    const SELECTOR_PASO = 40;
+
+    function selectorEls() {
+        return {
+            root: document.getElementById('exercisePicker'),
+            input: document.getElementById('ex-picker-input'),
+            clear: document.querySelector('#exercisePicker .ex-picker-clear'),
+            chips: document.getElementById('ex-picker-chips'),
+            count: document.getElementById('ex-picker-count'),
+            list: document.getElementById('ex-picker-list'),
+            title: document.getElementById('ex-picker-title'),
+        };
     }
 
-    function crearBuscadorEjercicios(input, dropdown, onSelect) {
-        const render = function() {
-            const filtered = filtrarEjercicios(input.value);
-            dropdown.classList.remove('has-preview');
-            if (filtered.length === 0) {
-                dropdown.innerHTML = '<div class="exercise-dropdown-item text-secondary" style="cursor:default;">Sin coincidencias</div>';
-            } else {
-                const maxShow = 40;
-                let html = filtered.slice(0, maxShow).map(e => `
-                    <div class="exercise-dropdown-item" data-id="${esc(e.ID_Ejercicio)}">
-                        <span class="ex-dd-name">${esc(e.nombre)}</span>
-                        <span class="ex-dd-actions">
-                            ${e.body_part_es ? `<small class="badge bg-secondary opacity-75">${esc(e.body_part_es)}</small>` : ''}
-                            ${mediaDe(e) ? `<button type="button" class="ex-dd-preview-btn" title="Ver video y cómo se hace" aria-label="Ver video de ${esc(e.nombre)}"><i class="fas fa-play"></i></button>` : ''}
-                        </span>
+    function renderChipsSelector() {
+        const { chips } = selectorEls();
+        const todas = [{ id: '', label: 'Todos' }].concat(ZONAS_SELECTOR);
+        chips.innerHTML = todas.map(z =>
+            `<button type="button" class="ex-picker-chip${selectorEj.zona === z.id ? ' active' : ''}" data-zona="${z.id}">${esc(z.label)}</button>`
+        ).join('');
+    }
+
+    function renderListaSelector() {
+        const { input, clear, count, list } = selectorEls();
+        clear.classList.toggle('d-none', !input.value);
+        const filtrados = filtrarEjercicios(input.value).filter(e => !selectorEj.zona || ejercicioEnZona(e, selectorEj.zona));
+        // Al cambiar un ejercicio, el actual aparece primero (marcado) para tener referencia
+        const iActual = selectorEj.actualId ? filtrados.findIndex(e => String(e.ID_Ejercicio) === String(selectorEj.actualId)) : -1;
+        if (iActual > 0) filtrados.unshift(filtrados.splice(iActual, 1)[0]);
+        count.textContent = filtrados.length === 1 ? '1 ejercicio' : `${filtrados.length} ejercicios`;
+
+        if (filtrados.length === 0) {
+            list.innerHTML = `<div class="ex-picker-empty"><i class="fas fa-search mb-2"></i><div>No encontramos ejercicios con "${esc(input.value)}".</div><div class="small mt-1">Probá con otra palabra o elegí "Todos".</div></div>`;
+            return;
+        }
+
+        const visibles = filtrados.slice(0, selectorEj.limite);
+        let html = visibles.map(e => {
+            const meta = [e.body_part_es, e.equipment_es].filter(Boolean).join(' · ');
+            const esActual = selectorEj.actualId && String(e.ID_Ejercicio) === String(selectorEj.actualId);
+            return `
+                <div class="ex-pick-item${esActual ? ' is-current' : ''}" data-id="${esc(e.ID_Ejercicio)}" role="button" tabindex="0">
+                    <div class="ex-pick-text">
+                        <div class="ex-pick-name">${esc(e.nombre)}${esActual ? ' <span class="badge bg-primary ms-1">Actual</span>' : ''}</div>
+                        ${meta ? `<div class="ex-pick-meta">${esc(meta)}</div>` : ''}
                     </div>
-                `).join('');
-                if (filtered.length > maxShow) {
-                    html += `<div class="exercise-dropdown-item text-secondary small" style="cursor:default;">Mostrando ${maxShow} de ${filtered.length} ejercicios — escribí para filtrar...</div>`;
-                }
-                dropdown.innerHTML = html;
+                    ${mediaDe(e) ? `<button type="button" class="ex-dd-preview-btn" title="Ver video y cómo se hace" aria-label="Ver video de ${esc(e.nombre)}"><i class="fas fa-play"></i></button>` : ''}
+                </div>`;
+        }).join('');
+        if (filtrados.length > visibles.length) {
+            html += `<button type="button" class="ex-picker-more">Mostrar más (${filtrados.length - visibles.length} restantes)</button>`;
+        }
+        list.innerHTML = html;
+    }
+
+    window.abrirSelectorEjercicios = function(opciones) {
+        iniciarSelectorEjercicios();
+        const els = selectorEls();
+        selectorEj.onSelect = opciones.onSelect;
+        selectorEj.actualId = opciones.actualId || '';
+        selectorEj.zona = '';
+        selectorEj.limite = SELECTOR_PASO;
+        els.title.textContent = opciones.titulo || 'Elegir ejercicio';
+        els.input.value = opciones.busqueda || '';
+
+        // Dentro de un modal abierto (Editor de rutina, Variantes) el selector tiene que vivir
+        // adentro del modal: si no, Bootstrap le roba el foco al buscador.
+        const modalAbierto = document.querySelector('.modal.show');
+        (modalAbierto || document.body).appendChild(els.root);
+
+        renderChipsSelector();
+        renderListaSelector();
+        els.root.classList.remove('d-none');
+        document.body.classList.add('ex-picker-open');
+        els.list.scrollTop = 0;
+        // En la compu se puede escribir directo; en el celular no abrimos el teclado de entrada,
+        // así primero se ven los filtros y la lista.
+        if (window.matchMedia('(pointer: fine)').matches) setTimeout(() => els.input.focus(), 50);
+    };
+
+    window.cerrarSelectorEjercicios = function() {
+        const els = selectorEls();
+        if (!els.root || els.root.classList.contains('d-none')) return;
+        els.root.classList.add('d-none');
+        els.list.innerHTML = ''; // corta los videos de la vista previa
+        document.body.classList.remove('ex-picker-open');
+        selectorEj.onSelect = null;
+    };
+
+    function elegirEnSelector(id) {
+        const ex = allExercises.find(e => e.ID_Ejercicio == id);
+        if (!ex) return;
+        const cb = selectorEj.onSelect;
+        cerrarSelectorEjercicios();
+        if (cb) cb(ex);
+    }
+
+    function iniciarSelectorEjercicios() {
+        const els = selectorEls();
+        if (!els.root || els.root.dataset.listo) return;
+        els.root.dataset.listo = '1';
+
+        els.root.addEventListener('click', (e) => {
+            if (e.target.closest('[data-close]')) { cerrarSelectorEjercicios(); }
+        });
+        // Escape cierra el selector sin cerrar el modal que esté debajo
+        els.root.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrarSelectorEjercicios(); }
+        });
+        els.input.addEventListener('input', () => { selectorEj.limite = SELECTOR_PASO; renderListaSelector(); els.list.scrollTop = 0; });
+        els.input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); els.input.blur(); }
+        });
+        els.clear.addEventListener('click', () => { els.input.value = ''; selectorEj.limite = SELECTOR_PASO; renderListaSelector(); els.input.focus(); });
+
+        els.chips.addEventListener('click', (e) => {
+            const chip = e.target.closest('.ex-picker-chip');
+            if (!chip) return;
+            selectorEj.zona = chip.getAttribute('data-zona');
+            selectorEj.limite = SELECTOR_PASO;
+            renderChipsSelector();
+            renderListaSelector();
+            els.list.scrollTop = 0;
+        });
+
+        els.list.addEventListener('click', (e) => {
+            if (e.target.closest('.ex-picker-more')) {
+                selectorEj.limite += SELECTOR_PASO;
+                renderListaSelector();
+                return;
             }
-            dropdown.classList.remove('d-none');
-        };
 
-        const elegir = function(id) {
-            const ex = allExercises.find(e => e.ID_Ejercicio == id);
-            if (!ex) return;
-            dropdown.classList.add('d-none');
-            dropdown.innerHTML = ''; // corta el video de la vista previa
-            onSelect(ex);
-        };
-
-        input.addEventListener('focus', render);
-        input.addEventListener('click', (e) => { e.stopPropagation(); render(); });
-        input.addEventListener('input', render);
-
-        dropdown.addEventListener('click', (e) => {
             // ▶ Abrir / cerrar la vista previa debajo de la fila (sin elegir todavía)
             const btnPrev = e.target.closest('.ex-dd-preview-btn');
             if (btnPrev) {
                 e.preventDefault();
-                e.stopPropagation();
-                const item = btnPrev.closest('.exercise-dropdown-item');
+                const item = btnPrev.closest('.ex-pick-item');
                 const yaAbierta = btnPrev.classList.contains('active');
-                cerrarPreviews(dropdown);
+                els.list.querySelectorAll('.ex-dd-preview').forEach(p => p.remove());
+                els.list.querySelectorAll('.ex-dd-preview-btn.active').forEach(b => b.classList.remove('active'));
                 if (!yaAbierta) {
                     const ex = allExercises.find(x => x.ID_Ejercicio == item.getAttribute('data-id'));
                     if (!ex) return;
                     item.insertAdjacentHTML('afterend', htmlPreviewEjercicio(ex));
                     btnPrev.classList.add('active');
-                    dropdown.classList.add('has-preview');
-                    const prev = item.nextElementSibling;
-                    // Que la fila y su video queden a la vista dentro de la lista
-                    dropdown.scrollTo({ top: item.offsetTop - 4, behavior: 'smooth' });
-                    if (prev) {
-                        const v = prev.querySelector('video');
-                        if (v) v.play().catch(() => {});
-                    }
+                    els.list.scrollTo({ top: item.offsetTop - els.list.offsetTop - 6, behavior: 'smooth' });
+                    const v = item.nextElementSibling && item.nextElementSibling.querySelector('video');
+                    if (v) v.play().catch(() => {});
                 }
                 return;
             }
 
             const btnElegir = e.target.closest('.ex-dd-choose');
-            if (btnElegir) {
-                e.stopPropagation();
-                elegir(btnElegir.getAttribute('data-id'));
-                return;
-            }
+            if (btnElegir) { elegirEnSelector(btnElegir.getAttribute('data-id')); return; }
+            if (e.target.closest('.ex-dd-preview')) return;
 
-            if (e.target.closest('.ex-dd-preview')) { e.stopPropagation(); return; }
-
-            const item = e.target.closest('.exercise-dropdown-item');
-            if (!item || !item.getAttribute('data-id')) return;
-            elegir(item.getAttribute('data-id'));
+            const item = e.target.closest('.ex-pick-item');
+            if (item) elegirEnSelector(item.getAttribute('data-id'));
         });
+        els.list.addEventListener('keydown', (e) => {
+            const item = e.target.closest('.ex-pick-item');
+            if (item && e.target === item && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); elegirEnSelector(item.getAttribute('data-id')); }
+        });
+
+        // Si se cierra el modal que contenía al selector, se cierra también el selector
+        document.addEventListener('hidden.bs.modal', (e) => {
+            if (e.target.contains(els.root)) { cerrarSelectorEjercicios(); document.body.appendChild(els.root); }
+        });
+    }
+
+    // El campo de nombre funciona como botón: al tocarlo abre el selector (sin teclado).
+    function vincularSelector(input, onSelect, opcionesFn) {
+        input.readOnly = true;
+        input.setAttribute('role', 'button');
+        input.setAttribute('aria-haspopup', 'dialog');
+        const abrir = (e) => {
+            if (e) e.preventDefault();
+            input.blur();
+            abrirSelectorEjercicios(Object.assign({ onSelect }, opcionesFn ? opcionesFn() : {}));
+        };
+        input.addEventListener('click', abrir);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') abrir(e); });
     }
 
     // Deja la tarjeta de "Registrar" lista para un ejercicio: nombre, botones de video y
@@ -1746,6 +1943,7 @@
 
         hiddenInput.value = ex.ID_Ejercicio;
         input.value = ex.nombre;
+        input.title = ex.nombre;
 
         if (btnAlt) {
             btnAlt.classList.remove('d-none');
@@ -1767,36 +1965,37 @@
 
     function setupExerciseAutocomplete(cardEl, initialId = '', initialName = '', opciones = {}) {
         const input = cardEl.querySelector('.exercise-search-input');
-        const dropdown = cardEl.querySelector('.exercise-dropdown-results');
+        const hiddenInput = cardEl.querySelector('.exercise-select');
 
         if (initialId && initialName) {
             const exObj = buscarEjercicioPorId(initialId) || { ID_Ejercicio: initialId, nombre: initialName };
             asignarEjercicioACard(cardEl, Object.assign({}, exObj, { nombre: initialName }), opciones);
         }
 
-        crearBuscadorEjercicios(input, dropdown, (ex) => asignarEjercicioACard(cardEl, ex));
+        vincularSelector(input, (ex) => asignarEjercicioACard(cardEl, ex), () => ({
+            titulo: hiddenInput.value ? 'Cambiar ejercicio' : 'Elegir ejercicio',
+            actualId: hiddenInput.value,
+        }));
     }
 
     function setupEditorAutocomplete() {
+        iniciarSelectorEjercicios();
         const input = document.getElementById('editor-auto-input');
-        const dropdown = document.getElementById('editor-dropdown-results');
-        if (!input || !dropdown) return;
+        if (!input) return;
 
-        crearBuscadorEjercicios(input, dropdown, (ex) => {
+        vincularSelector(input, (ex) => {
             editorExercises.push({ id: ex.ID_Ejercicio, nombre: ex.nombre });
             renderEditorList();
-            input.value = '';
-        });
+        }, () => ({ titulo: 'Agregar ejercicio a la rutina' }));
     }
 
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.exercise-autocomplete-wrapper')) {
-            document.querySelectorAll('.exercise-dropdown-results').forEach(d => {
-                d.classList.add('d-none');
-                cerrarPreviews(d);
-            });
-        }
-    });
+    // Numera las tarjetas de "Registrar" (1, 2, 3...) cada vez que se agrega o quita una.
+    function renumerarTarjetas() {
+        document.querySelectorAll('#exercises-list .exercise-card').forEach((card, i) => {
+            const n = card.querySelector('.exercise-num');
+            if (n) n.textContent = i + 1;
+        });
+    }
 
     // =====================================================================
     // SUGERENCIA DE SERIES / REPS / PESO
@@ -1825,7 +2024,7 @@
         else if (reco.peso_kg === 0 && reco.unidad !== 'min') t += ' · peso corporal';
         if (reco.descanso_seg > 0) {
             const s = reco.descanso_seg;
-            t += ` · descanso ${s >= 60 ? (s % 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s / 60 + ' min') : s + ' seg'}`;
+            t += ` · desc. ${s >= 60 ? (s % 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s / 60 + ' min') : s + ' seg'}`;
         }
         return t;
     }
@@ -1843,10 +2042,10 @@
     function pintarRecoEnCard(cardEl, reco, autocompletar) {
         const recoEl = cardEl.querySelector('.exercise-reco');
         if (!recoEl) return;
-        const fuente = reco.fuente === 'historial' ? 'según tu último entrenamiento' : 'para tu perfil';
+        // Compacto (una línea en el celular); el "?" explica de dónde sale (perfil o historial)
         recoEl.innerHTML = `
             <div class="reco-main">
-                <span><i class="fas fa-lightbulb me-1"></i>Sugerido ${fuente}: <b>${esc(textoRecomendacion(reco))}</b></span>
+                <span class="reco-text"><i class="fas fa-lightbulb me-1"></i>${reco.fuente === 'historial' ? 'Según tu historial' : 'Sugerido'}: <b>${esc(textoRecomendacion(reco))}</b></span>
                 <button type="button" class="reco-why" title="¿De dónde sale?" aria-label="Ver de dónde sale la sugerencia"><i class="far fa-question-circle"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-warning rounded-pill btn-usar-reco">Usar</button>
             </div>
@@ -1867,6 +2066,10 @@
         const info = cardEl.querySelector('.exercise-info');
         if (!info) return;
         info.querySelector('.howto-text').textContent = ex.descripcion || 'Este ejercicio todavía no tiene descripción cargada.';
+        // Con muchos ejercicios cargados la descripción ocupa 2 líneas; tocándola se ve completa.
+        const howto = info.querySelector('.exercise-howto');
+        howto.classList.remove('expanded');
+        howto.onclick = () => howto.classList.toggle('expanded');
         info.classList.remove('d-none');
 
         const recoEl = info.querySelector('.exercise-reco');
@@ -1933,7 +2136,7 @@
         const cardEl = c.querySelector('.exercise-card');
         setupExerciseAutocomplete(cardEl, initialId, initialName, opciones);
         
-        cardEl.querySelector('.remove-card').addEventListener('click', e => e.target.closest('.exercise-card').remove()); 
+        cardEl.querySelector('.remove-card').addEventListener('click', e => { e.target.closest('.exercise-card').remove(); renumerarTarjetas(); });
 
         const weightInput = cardEl.querySelector('.weight-input');
         const repsInput = cardEl.querySelector('.reps-input');
@@ -1946,7 +2149,8 @@
             }
         });
 
-        document.getElementById('exercises-list').appendChild(c); 
+        document.getElementById('exercises-list').appendChild(c);
+        renumerarTarjetas();
         
         if (initialId) {
             const addedCards = document.querySelectorAll('#exercises-list .exercise-card');
