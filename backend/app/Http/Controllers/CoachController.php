@@ -112,10 +112,13 @@ class CoachController
             }
         }
 
-        // 3. Obtener catálogo resumido de ejercicios de la BD de GymTrack
+        // 3. Obtener catálogo base de ejercicios (45 clásicos) de la BD de GymTrack
         $catalogoEjercicios = "";
         try {
-            $ejercicios = Ejercicio::select('nombre', 'body_part_es', 'target_muscle_es', 'equipment_es')->get();
+            $ejercicios = Ejercicio::where('ID_Ejercicio', '<=', 45)
+                ->select('nombre', 'body_part_es', 'target_muscle_es', 'equipment_es')
+                ->orderBy('nombre', 'asc')
+                ->get();
             if ($ejercicios->isNotEmpty()) {
                 $items = [];
                 foreach ($ejercicios as $ej) {

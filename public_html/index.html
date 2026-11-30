@@ -1472,13 +1472,14 @@
         document.getElementById('alt-current-exercise').innerText = currentName;
         document.getElementById('alt-muscle-badge').innerText = bodyPart || targetMuscle || 'Similar';
 
-        // Filtrar ejercicios alternativos del mismo grupo muscular
-        let alternatives = allExercises.filter(e => {
-            if (e.ID_Ejercicio == currentId) return false;
-            if (bodyPart && e.body_part_es && e.body_part_es.toLowerCase() === bodyPart.toLowerCase()) return true;
-            if (targetMuscle && e.target_muscle_es && e.target_muscle_es.toLowerCase() === targetMuscle.toLowerCase()) return true;
-            return false;
-        });
+        // Filtrar ejercicios alternativos priorizando mismo músculo objetivo y luego misma zona corporal (top 20)
+        let sameTarget = targetMuscle
+            ? allExercises.filter(e => e.ID_Ejercicio != currentId && e.target_muscle_es && e.target_muscle_es.toLowerCase() === targetMuscle.toLowerCase())
+            : [];
+        let sameBody = bodyPart
+            ? allExercises.filter(e => e.ID_Ejercicio != currentId && e.body_part_es && e.body_part_es.toLowerCase() === bodyPart.toLowerCase() && !sameTarget.includes(e))
+            : [];
+        let alternatives = sameTarget.concat(sameBody).slice(0, 20);
 
         if (alternatives.length === 0) {
             alternatives = allExercises.filter(e => e.ID_Ejercicio != currentId).slice(0, 12);
@@ -1561,17 +1562,27 @@
 
         const renderDropdown = function(filterQuery = '') {
             const q = filterQuery.toLowerCase().trim();
-            const filtered = allExercises.filter(e => !q || e.nombre.toLowerCase().includes(q) || (e.body_part_es && e.body_part_es.toLowerCase().includes(q)));
+            const filtered = allExercises.filter(e => !q
+                || e.nombre.toLowerCase().includes(q)
+                || (e.body_part_es && e.body_part_es.toLowerCase().includes(q))
+                || (e.target_muscle_es && e.target_muscle_es.toLowerCase().includes(q))
+                || (e.equipment_es && e.equipment_es.toLowerCase().includes(q)));
             
             if (filtered.length === 0) {
                 dropdown.innerHTML = '<div class="exercise-dropdown-item text-secondary">Sin coincidencias</div>';
             } else {
-                dropdown.innerHTML = filtered.map(e => `
+                const maxShow = 40;
+                const visible = filtered.slice(0, maxShow);
+                let html = visible.map(e => `
                     <div class="exercise-dropdown-item" data-id="${e.ID_Ejercicio}" data-name="${e.nombre}" data-video="${e.video || e.gif || ''}">
                         <span>${e.nombre}</span>
                         <small class="badge bg-secondary opacity-75">${e.body_part_es || ''}</small>
                     </div>
                 `).join('');
+                if (filtered.length > maxShow) {
+                    html += `<div class="exercise-dropdown-item text-secondary small" style="cursor:default;">Mostrando ${maxShow} de ${filtered.length} ejercicios — escribí para filtrar...</div>`;
+                }
+                dropdown.innerHTML = html;
             }
             dropdown.classList.remove('d-none');
         };
@@ -1615,17 +1626,27 @@
 
         const renderEditorDropdown = function(filterQuery = '') {
             const q = filterQuery.toLowerCase().trim();
-            const filtered = allExercises.filter(e => !q || e.nombre.toLowerCase().includes(q) || (e.body_part_es && e.body_part_es.toLowerCase().includes(q)));
+            const filtered = allExercises.filter(e => !q
+                || e.nombre.toLowerCase().includes(q)
+                || (e.body_part_es && e.body_part_es.toLowerCase().includes(q))
+                || (e.target_muscle_es && e.target_muscle_es.toLowerCase().includes(q))
+                || (e.equipment_es && e.equipment_es.toLowerCase().includes(q)));
 
             if (filtered.length === 0) {
                 dropdown.innerHTML = '<div class="exercise-dropdown-item text-secondary">Sin coincidencias</div>';
             } else {
-                dropdown.innerHTML = filtered.map(e => `
+                const maxShow = 40;
+                const visible = filtered.slice(0, maxShow);
+                let html = visible.map(e => `
                     <div class="exercise-dropdown-item" data-id="${e.ID_Ejercicio}" data-name="${e.nombre}">
                         <span>${e.nombre}</span>
                         <small class="badge bg-secondary opacity-75">${e.body_part_es || ''}</small>
                     </div>
                 `).join('');
+                if (filtered.length > maxShow) {
+                    html += `<div class="exercise-dropdown-item text-secondary small" style="cursor:default;">Mostrando ${maxShow} de ${filtered.length} ejercicios — escribí para filtrar...</div>`;
+                }
+                dropdown.innerHTML = html;
             }
             dropdown.classList.remove('d-none');
         };

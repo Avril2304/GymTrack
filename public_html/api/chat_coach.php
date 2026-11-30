@@ -93,12 +93,14 @@ if ($userId && isset($pdo)) {
     } catch (Exception $e) {}
 }
 
-// --- 3. Catálogo de ejercicios CON ID (esencial para Function Calling) ---
+// --- 3. Catálogo base de ejercicios (45 clásicos) CON ID para Function Calling ---
+// Se acota a los 45 ejercicios base para mantener bajo el consumo de tokens de OpenAI
+// y asegurar que las rutinas generadas usen movimientos clásicos del gimnasio.
 $catalogoEjercicios = "";
 $catalogoArray      = [];
 if (isset($pdo)) {
     try {
-        $stmtE = $pdo->query("SELECT ID_Ejercicio, nombre, body_part_es, target_muscle_es, equipment_es FROM Ejercicio ORDER BY nombre ASC");
+        $stmtE = $pdo->query("SELECT ID_Ejercicio, nombre, body_part_es, target_muscle_es, equipment_es FROM Ejercicio WHERE ID_Ejercicio <= 45 ORDER BY nombre ASC");
         $ejs   = $stmtE->fetchAll();
         foreach ($ejs as $e) {
             $catalogoArray[(int)$e['ID_Ejercicio']] = $e['nombre'];

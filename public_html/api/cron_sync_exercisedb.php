@@ -113,23 +113,50 @@ try {
 
     } while ($paginasVistas < $MAX_PAGES);
 
-    // 4. Conteo final
-    $totalFinal = (int)$pdo->query("SELECT COUNT(*) FROM Ejercicio_ExerciseDB")->fetchColumn();
+    // 4. Promoción automática desde staging (Ejercicio_ExerciseDB) hacia Ejercicio:
+    //    Traduce al español (diccionario + OpenAI gpt-4o-mini), descarga GIF local y vincula 1 a 1 en transacción ACID.
+    $promovidos = 0;
+    $gifsBajados = 0;
+    $erroresPromo = 0;
+    $pendientesPromo = (int)$pdo->query("SELECT COUNT(*) FROM Ejercicio_ExerciseDB WHERE ID_Ejercicio IS NULL")->fetchColumn();
 
-    // 5. Log de auditoría
-    $detalle = "Antes={$totalActual} | Después={$totalFinal} | Páginas API={$paginasVistas}";
+    if ($pendientesPromo > 0 && file_exists(__DIR__ . '/etl_promover_exercisedb.php')) {
+        echo "\nPromoviendo automáticamente {$pendientesPromo} ejercicio(s) pendiente(s) hacia Ejercicio...\n";
+        require_once __DIR__ . '/etl_promover_exercisedb.php';
+        $traducciones = require __DIR__ . '/exercisedb_traducciones.php';
+        $resPromo = etl_promover_pendientes($pdo, $traducciones, [
+            'lote'     => min(50, $pendientesPromo),
+            'res'      => '360',
+            'sin_gifs' => false,
+        ]);
+        $promovidos   = $resPromo['promovidos'];
+        $gifsBajados  = $resPromo['gifs_bajados'];
+        $erroresPromo = $resPromo['errores'] + $resPromo['gifs_fallidos'];
+        foreach ($resPromo['logs'] as $linea) {
+            echo "  {$linea}\n";
+        }
+    }
+
+    // 5. Conteo final
+    $totalFinal   = (int)$pdo->query("SELECT COUNT(*) FROM Ejercicio_ExerciseDB")->fetchColumn();
+    $totalCatalog = (int)$pdo->query("SELECT COUNT(*) FROM Ejercicio")->fetchColumn();
+
+    // 6. Log de auditoría
+    $detalle = "Antes={$totalActual} | Después={$totalFinal} | CatálogoEjercicio={$totalCatalog} | Promovidos={$promovidos} | GIFs={$gifsBajados} | Páginas API={$paginasVistas}";
     $pdo->prepare("
         INSERT INTO Automation_Log (tipo, procesados, enviados, errores, detalle)
-        VALUES ('sync_exercisedb', ?, 0, ?, ?)
-    ")->execute([$nuevos, $erroresPag, $detalle]);
+        VALUES ('sync_exercisedb', ?, ?, ?, ?)
+    ")->execute([$nuevos, $promovidos, $erroresPag + $erroresPromo, $detalle]);
 
     echo "\n" . str_repeat('-', 40) . "\n";
     echo "RESUMEN:\n";
-    echo "  Ejercicios antes:   {$totalActual}\n";
-    echo "  Ejercicios después: {$totalFinal}\n";
-    echo "  Nuevos insertados:  {$nuevos}\n";
-    echo "  Páginas de API:     {$paginasVistas}\n";
-    echo "  Errores:            {$erroresPag}\n";
+    echo "  Ejercicios staging antes:   {$totalActual}\n";
+    echo "  Ejercicios staging después: {$totalFinal}\n";
+    echo "  Nuevos en staging:          {$nuevos}\n";
+    echo "  Promovidos a Ejercicio:     {$promovidos} (GIFs: {$gifsBajados})\n";
+    echo "  Total catálogo Ejercicio:   {$totalCatalog}\n";
+    echo "  Páginas de API:             {$paginasVistas}\n";
+    echo "  Errores:                    " . ($erroresPag + $erroresPromo) . "\n";
     echo "FIN: " . date('Y-m-d H:i:s') . "\n";
 
 } catch (Throwable $e) {
