@@ -11,7 +11,7 @@ Cambios de base de datos, en orden numerado. Cada archivo explica en su cabecera
 | `09_asistencia_unica.sql` | `UNIQUE (ID_Usuario, fecha)` en `Asistencia`: una asistencia por dia | Aplicada |
 | `10_movimiento_socio.sql` | Tabla `Movimiento_Socio`: altas y bajas de socios (alimenta "Socios nuevos" y "Bajas") | Aplicada |
 | `11_verificacion_mail.sql` | Columna `Usuario.email_verificado` y tabla `Verificacion_Email` para confirmar el correo al registrarse | Aplicada |
-| `12_limpiar_exercisedb_500.sql` | Depura `Ejercicio_ExerciseDB` a 500 ejercicios curados (45 vinculados + 455 listos para promover con `etl_promover_exercisedb.php`) | Pendiente |
+| `12_limpiar_exercisedb_500.sql` | Depura `Ejercicio_ExerciseDB` a 500 ejercicios curados (45 vinculados + 455 listos para promover con `etl_promover_exercisedb.php`) | Aplicada |
 
 Las migraciones 01 a 04 (tablas de asistencia) **no estan en este repo**: ya estaban aplicadas en la base real antes de empezar a versionar. Por eso el dump de `database/` no trae la tabla `Asistencia`; las estadisticas la necesitan.
 
