@@ -30,6 +30,7 @@ Route::get('/ejercicios', [EjercicioController::class, 'index']);
 Route::get('/rutinas', [RutinaController::class, 'obtenerRutinas']);
 Route::get('/mis-rutinas', [RutinaController::class, 'misRutinas']);
 Route::get('/rutina-detalle', [RutinaController::class, 'detalle']);
+Route::get('/recomendacion', [RutinaController::class, 'recomendaciones']);
 Route::post('/crear-rutina', [RutinaController::class, 'store']);
 Route::post('/toggle-favorito', [RutinaController::class, 'toggleFavorito']);
 Route::post('/eliminar-rutina', [RutinaController::class, 'destroy']);

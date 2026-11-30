@@ -573,12 +573,14 @@
     }
 
     function filtrarUsuarios() {
-        const texto = $('search-input').value.toLowerCase();
+        // Sin importar mayúsculas ni tildes ("garcia" encuentra "García")
+        const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const texto = norm($('search-input').value).trim();
         const filtrados = allUsers.filter(u =>
-            (u.nombre || '').toLowerCase().includes(texto) ||
-            (u.apellido || '').toLowerCase().includes(texto) ||
-            (u.nombre_completo || '').toLowerCase().includes(texto) ||
-            (u.mail || u.email || '').toLowerCase().includes(texto)
+            norm(u.nombre).includes(texto) ||
+            norm(u.apellido).includes(texto) ||
+            norm(u.nombre_completo).includes(texto) ||
+            norm(u.mail || u.email).includes(texto)
         );
         renderUsers(filtrados);
     }
