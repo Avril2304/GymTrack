@@ -40,6 +40,8 @@ temp/
 # Documentos de entrega y borradores
 *.docx
 *.pdf
+# ...salvo el informe y la presentación finales, que se publican en documentacion/
+!documentacion/*.pdf
 Documento A4 Portada de Proyecto Creativo Retro Azul y Blanco.jpg
 
 # Contexto interno con credenciales
