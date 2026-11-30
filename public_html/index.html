@@ -148,6 +148,58 @@
         font-size: 0.72rem;
     }
 
+    /* Vista previa (video + cómo se hace) dentro del buscador de ejercicios */
+    .exercise-dropdown-item .ex-dd-name { min-width: 0; padding-right: 8px; }
+    .exercise-dropdown-item .ex-dd-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ex-dd-preview-btn {
+        width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: rgba(45, 156, 219, 0.15); color: #2D9CDB;
+        border: 1px solid rgba(45, 156, 219, 0.5); font-size: 0.72rem; padding: 0 0 0 2px;
+    }
+    .ex-dd-preview-btn.active { background: #2D9CDB; color: #fff; }
+    .exercise-dropdown-results.has-preview { max-height: min(620px, 78vh) !important; }
+    .ex-dd-preview {
+        display: flex; gap: 14px; padding: 12px 14px;
+        background: rgba(45, 156, 219, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        cursor: default;
+    }
+    .ex-dd-media {
+        flex: 0 0 44%; max-width: 260px; aspect-ratio: 1 / 1;
+        background: #000; border-radius: 10px; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .ex-dd-media video, .ex-dd-media img { width: 100%; height: 100%; object-fit: contain; }
+    .ex-dd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .ex-dd-desc { color: #c9c9d6; font-size: 0.82rem; line-height: 1.4; margin: 6px 0 10px; font-weight: 400; }
+    .ex-dd-body .ex-dd-choose { margin-top: auto; align-self: flex-start; }
+    @media (max-width: 575.98px) {
+        /* En el celular: video arriba a todo el ancho, texto y botón abajo */
+        .ex-dd-preview { flex-direction: column; gap: 10px; }
+        .ex-dd-media { flex-basis: auto; max-width: none; width: 100%; aspect-ratio: 4 / 3; max-height: 240px; }
+        .ex-dd-body .ex-dd-choose { align-self: stretch; padding: 10px; }
+    }
+
+    /* "Cómo hacerlo" y sugerencia dentro de la tarjeta del ejercicio */
+    .exercise-info { padding: 10px 16px 0; font-size: 0.8rem; color: #b8b8c8; line-height: 1.4; }
+    .exercise-info .howto-label { color: #2D9CDB; font-weight: 700; }
+    .exercise-reco {
+        margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+        background: rgba(255, 193, 7, 0.08); border: 1px solid rgba(255, 193, 7, 0.3); color: #f1e2b0;
+    }
+    .exercise-reco .reco-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exercise-reco .reco-main b { color: #fff; }
+    .exercise-reco .btn-usar-reco { margin-left: auto; font-size: 0.72rem; padding: 2px 10px; }
+    .exercise-reco .reco-why { background: none; border: 0; color: #f1e2b0; opacity: .8; padding: 0 2px; font-size: 0.8rem; }
+    .exercise-reco .reco-detalle { margin-top: 6px; font-size: 0.75rem; color: #cfc6a6; }
+    .vr-reco { font-size: 0.78rem; color: #f1e2b0; }
+    .vr-reco b { color: #fff; }
+    .vr-reco-perfil {
+        font-size: 0.78rem; color: #c9c9d6; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px;
+        background: rgba(255, 193, 7, 0.07); border: 1px solid rgba(255, 193, 7, 0.25);
+    }
+
     /* ESTILOS DEL CALENDARIO INTERACTIVO Y DÍAS ENTRENADOS */
     .calendar-day-cell {
         aspect-ratio: 1;
@@ -997,6 +1049,7 @@
             </video>
             <img id="mainGifPlayer" src="" alt="Ejercicio" class="img-fluid d-none" style="max-height: 420px; width: auto; object-fit: contain; border-radius: 8px;">
         </div>
+        <div id="videoModalDesc" class="px-3 py-3 small d-none" style="color:#c9c9d6; background:#111; border-radius: 0 0 8px 8px;"></div>
         </div>
     </div>
   </div>
@@ -1048,7 +1101,12 @@
         </div>
         <button class="btn btn-link text-secondary p-0 remove-card ms-2"><i class="fas fa-times"></i></button>
       </div>
-      
+
+      <div class="exercise-info d-none">
+          <div class="exercise-howto"><span class="howto-label"><i class="fas fa-info-circle me-1"></i>Cómo hacerlo:</span> <span class="howto-text"></span></div>
+          <div class="exercise-reco d-none"></div>
+      </div>
+
       <div class="p-3">
           <div class="row g-2 mb-1 text-center text-secondary small fw-bold">
               <div class="col-4">KG</div><div class="col-4">REPS</div><div class="col-4">SERIES</div>
@@ -1069,6 +1127,13 @@
         return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => (
             { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
         ));
+    }
+
+    // Pasa a minúsculas y saca tildes/diéresis: "Bíceps" y "biceps" quedan iguales al buscar.
+    function normTxt(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .toLowerCase().trim();
     }
 
     // La sesión del servidor venció (o nunca existió): limpiamos el login viejo y volvemos a login.html.
@@ -1364,34 +1429,72 @@
     }
 
     // --- MANEJO DE MULTIMEDIA (VIDEO MP4 Y GIF) ---
-    function abrirVideo(nombreArchivo, nombreEjercicio) {
+    // Archivo multimedia de un ejercicio (video propio o GIF de ExerciseDB), o '' si no tiene.
+    function mediaDe(ex) {
+        const f = ex ? (ex.video || ex.gif || '') : '';
+        return (f && f !== 'null') ? f : '';
+    }
+    function esArchivoGif(nombreArchivo) {
+        return String(nombreArchivo).toLowerCase().split('?')[0].endsWith('.gif');
+    }
+    // Ruta pública del archivo: URL completa, ruta relativa, o carpeta según el tipo.
+    function rutaMedia(nombreArchivo) {
+        if (nombreArchivo.startsWith('http') || nombreArchivo.includes('/')) return nombreArchivo;
+        return esArchivoGif(nombreArchivo) ? `gifs-api/${nombreArchivo}` : `videos/ejercicios/${nombreArchivo}`;
+    }
+    // Reproductor chico para la vista previa (video mudo en loop, o el GIF).
+    function htmlMediaPreview(nombreArchivo, nombreEjercicio) {
+        const src = esc(rutaMedia(nombreArchivo));
+        if (esArchivoGif(nombreArchivo)) return `<img src="${src}" alt="${esc(nombreEjercicio)}" loading="lazy">`;
+        return `<video src="${src}" autoplay muted loop playsinline preload="metadata"></video>`;
+    }
+    function buscarEjercicioPorId(id) {
+        return allExercises.find(e => e.ID_Ejercicio == id)
+            || (currentRoutineExercises || []).find(e => e.ID_Ejercicio == id)
+            || null;
+    }
+    window.abrirVideoEjercicio = function(id) {
+        const ex = buscarEjercicioPorId(id);
+        if (ex) abrirVideo(mediaDe(ex), ex.nombre, ex.descripcion);
+    };
+
+    function abrirVideo(nombreArchivo, nombreEjercicio, descripcion) {
         if (!nombreArchivo || nombreArchivo === 'null') return showAlert("Este ejercicio no tiene multimedia aún.");
-        
+
         const playerVideo = document.getElementById('mainVideoPlayer');
         const playerGif = document.getElementById('mainGifPlayer');
         document.getElementById('videoModalTitle').innerText = nombreEjercicio;
-        
-        const esGif = nombreArchivo.toLowerCase().endsWith('.gif');
-        
+
+        // Debajo del video: cómo se hace el ejercicio (descripción guardada en la base).
+        if (descripcion === undefined) {
+            const exDesc = allExercises.find(e => mediaDe(e) === nombreArchivo);
+            descripcion = exDesc ? exDesc.descripcion : '';
+        }
+        const descEl = document.getElementById('videoModalDesc');
+        if (descEl) {
+            descEl.innerHTML = descripcion ? `<span class="fw-bold" style="color:#2D9CDB;"><i class="fas fa-info-circle me-1"></i>Cómo hacerlo:</span> ${esc(descripcion)}` : '';
+            descEl.classList.toggle('d-none', !descripcion);
+        }
+
+        const esGif = esArchivoGif(nombreArchivo);
+
         if (esGif) {
             playerVideo.pause();
             playerVideo.src = "";
             playerVideo.classList.add('d-none');
-            
-            let rutaGif = nombreArchivo.startsWith('http') ? nombreArchivo : (nombreArchivo.includes('/') ? nombreArchivo : `gifs-api/${nombreArchivo}`);
-            playerGif.src = rutaGif;
+
+            playerGif.src = rutaMedia(nombreArchivo);
             playerGif.classList.remove('d-none');
         } else {
             if (playerGif) {
                 playerGif.src = "";
                 playerGif.classList.add('d-none');
             }
-            let rutaVideo = nombreArchivo.startsWith('http') ? nombreArchivo : (nombreArchivo.includes('/') ? nombreArchivo : `videos/ejercicios/${nombreArchivo}`);
-            playerVideo.src = rutaVideo;
+            playerVideo.src = rutaMedia(nombreArchivo);
             playerVideo.classList.remove('d-none');
             playerVideo.play().catch(e => console.log("Autoplay bloqueado"));
         }
-        
+
         new bootstrap.Modal(document.getElementById('videoModal')).show();
     }
     
@@ -1509,74 +1612,67 @@
         const newEx = allExercises.find(e => e.ID_Ejercicio == newId);
         if (!newEx) return;
 
-        const hiddenInput = currentCardForAlternatives.querySelector('.exercise-select');
-        const input = currentCardForAlternatives.querySelector('.exercise-search-input');
-        const btnVideo = currentCardForAlternatives.querySelector('.btn-video');
-        const btnAlt = currentCardForAlternatives.querySelector('.btn-alternatives');
-
-        hiddenInput.value = newEx.ID_Ejercicio;
-        input.value = newEx.nombre;
-
-        if (btnAlt) {
-            btnAlt.classList.remove('d-none');
-            btnAlt.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openAlternativesModal(currentCardForAlternatives); };
-        }
-
-        const vid = newEx.video || newEx.gif || '';
-        if (vid && vid !== 'null' && vid !== '') {
-            btnVideo.classList.remove('d-none');
-            btnVideo.title = "Ver GIF del ejercicio";
-            btnVideo.onclick = (ev) => { ev.preventDefault(); abrirVideo(vid, newEx.nombre); };
-        } else {
-            btnVideo.classList.add('d-none');
-        }
-
-        evaluarRecordPersonal(currentCardForAlternatives, false);
+        asignarEjercicioACard(currentCardForAlternatives, newEx);
 
         const modalEl = document.getElementById('alternativesModal');
         const inst = bootstrap.Modal.getInstance(modalEl);
         if (inst) inst.hide();
     };
 
-    function setupExerciseAutocomplete(cardEl, initialId = '', initialName = '') {
-        const input = cardEl.querySelector('.exercise-search-input');
-        const hiddenInput = cardEl.querySelector('.exercise-select');
-        const dropdown = cardEl.querySelector('.exercise-dropdown-results');
-        const btnVideo = cardEl.querySelector('.btn-video');
-        const btnAlt = cardEl.querySelector('.btn-alternatives');
+    // =====================================================================
+    // BUSCADOR DE EJERCICIOS (se usa en "Registrar" y en el Editor de Rutina)
+    // - Busca sin importar mayúsculas ni tildes ("biceps" encuentra "Bíceps").
+    // - Varias palabras se buscan por separado ("curl biceps mancuerna").
+    // - Cada fila tiene un botón ▶ que abre ahí mismo el video + cómo se hace,
+    //   con un botón "Elegir"; tocar el nombre lo elige directo.
+    // =====================================================================
+    function filtrarEjercicios(query) {
+        const palabras = normTxt(query).split(/\s+/).filter(Boolean);
+        if (!palabras.length) return allExercises;
+        return allExercises.filter(e => {
+            const txt = normTxt([e.nombre, e.body_part_es, e.target_muscle_es, e.equipment_es].join(' '));
+            return palabras.every(p => txt.includes(p));
+        });
+    }
 
-        if (initialId && initialName) {
-            hiddenInput.value = initialId;
-            input.value = initialName;
-            const exObj = allExercises.find(e => e.ID_Ejercicio == initialId);
-            const vid = exObj ? (exObj.video || exObj.gif || '') : '';
-            if (vid && vid !== 'null' && vid !== '') {
-                btnVideo.classList.remove('d-none');
-                btnVideo.onclick = (e) => { e.preventDefault(); abrirVideo(vid, initialName); };
-            }
-            if (btnAlt) {
-                btnAlt.classList.remove('d-none');
-                btnAlt.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openAlternativesModal(cardEl); };
-            }
-        }
+    function htmlPreviewEjercicio(ex) {
+        const tags = [ex.target_muscle_es, ex.equipment_es].filter(Boolean)
+            .map(t => `<span class="badge bg-dark border border-secondary text-secondary me-1">${esc(t)}</span>`).join('');
+        return `
+            <div class="ex-dd-preview">
+                <div class="ex-dd-media">${htmlMediaPreview(mediaDe(ex), ex.nombre)}</div>
+                <div class="ex-dd-body">
+                    <div class="fw-bold text-white small">${esc(ex.nombre)}</div>
+                    ${tags ? `<div class="mt-1" style="font-size:0.7rem;">${tags}</div>` : ''}
+                    <p class="ex-dd-desc"><span class="fw-bold" style="color:#2D9CDB;">Cómo hacerlo:</span> ${esc(ex.descripcion || 'Este ejercicio todavía no tiene descripción cargada.')}</p>
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill fw-bold ex-dd-choose" data-id="${esc(ex.ID_Ejercicio)}">
+                        <i class="fas fa-check me-1"></i>Elegir este ejercicio
+                    </button>
+                </div>
+            </div>`;
+    }
 
-        const renderDropdown = function(filterQuery = '') {
-            const q = filterQuery.toLowerCase().trim();
-            const filtered = allExercises.filter(e => !q
-                || e.nombre.toLowerCase().includes(q)
-                || (e.body_part_es && e.body_part_es.toLowerCase().includes(q))
-                || (e.target_muscle_es && e.target_muscle_es.toLowerCase().includes(q))
-                || (e.equipment_es && e.equipment_es.toLowerCase().includes(q)));
-            
+    function cerrarPreviews(dropdown) {
+        dropdown.querySelectorAll('.ex-dd-preview').forEach(p => p.remove());
+        dropdown.querySelectorAll('.ex-dd-preview-btn.active').forEach(b => b.classList.remove('active'));
+        dropdown.classList.remove('has-preview');
+    }
+
+    function crearBuscadorEjercicios(input, dropdown, onSelect) {
+        const render = function() {
+            const filtered = filtrarEjercicios(input.value);
+            dropdown.classList.remove('has-preview');
             if (filtered.length === 0) {
-                dropdown.innerHTML = '<div class="exercise-dropdown-item text-secondary">Sin coincidencias</div>';
+                dropdown.innerHTML = '<div class="exercise-dropdown-item text-secondary" style="cursor:default;">Sin coincidencias</div>';
             } else {
                 const maxShow = 40;
-                const visible = filtered.slice(0, maxShow);
-                let html = visible.map(e => `
-                    <div class="exercise-dropdown-item" data-id="${e.ID_Ejercicio}" data-name="${e.nombre}" data-video="${e.video || e.gif || ''}">
-                        <span>${e.nombre}</span>
-                        <small class="badge bg-secondary opacity-75">${e.body_part_es || ''}</small>
+                let html = filtered.slice(0, maxShow).map(e => `
+                    <div class="exercise-dropdown-item" data-id="${esc(e.ID_Ejercicio)}">
+                        <span class="ex-dd-name">${esc(e.nombre)}</span>
+                        <span class="ex-dd-actions">
+                            ${e.body_part_es ? `<small class="badge bg-secondary opacity-75">${esc(e.body_part_es)}</small>` : ''}
+                            ${mediaDe(e) ? `<button type="button" class="ex-dd-preview-btn" title="Ver video y cómo se hace" aria-label="Ver video de ${esc(e.nombre)}"><i class="fas fa-play"></i></button>` : ''}
+                        </span>
                     </div>
                 `).join('');
                 if (filtered.length > maxShow) {
@@ -1587,36 +1683,98 @@
             dropdown.classList.remove('d-none');
         };
 
-        input.addEventListener('focus', () => renderDropdown(input.value));
-        input.addEventListener('click', (e) => { e.stopPropagation(); renderDropdown(input.value); });
-        input.addEventListener('input', () => renderDropdown(input.value));
+        const elegir = function(id) {
+            const ex = allExercises.find(e => e.ID_Ejercicio == id);
+            if (!ex) return;
+            dropdown.classList.add('d-none');
+            dropdown.innerHTML = ''; // corta el video de la vista previa
+            onSelect(ex);
+        };
+
+        input.addEventListener('focus', render);
+        input.addEventListener('click', (e) => { e.stopPropagation(); render(); });
+        input.addEventListener('input', render);
 
         dropdown.addEventListener('click', (e) => {
+            // ▶ Abrir / cerrar la vista previa debajo de la fila (sin elegir todavía)
+            const btnPrev = e.target.closest('.ex-dd-preview-btn');
+            if (btnPrev) {
+                e.preventDefault();
+                e.stopPropagation();
+                const item = btnPrev.closest('.exercise-dropdown-item');
+                const yaAbierta = btnPrev.classList.contains('active');
+                cerrarPreviews(dropdown);
+                if (!yaAbierta) {
+                    const ex = allExercises.find(x => x.ID_Ejercicio == item.getAttribute('data-id'));
+                    if (!ex) return;
+                    item.insertAdjacentHTML('afterend', htmlPreviewEjercicio(ex));
+                    btnPrev.classList.add('active');
+                    dropdown.classList.add('has-preview');
+                    const prev = item.nextElementSibling;
+                    // Que la fila y su video queden a la vista dentro de la lista
+                    dropdown.scrollTo({ top: item.offsetTop - 4, behavior: 'smooth' });
+                    if (prev) {
+                        const v = prev.querySelector('video');
+                        if (v) v.play().catch(() => {});
+                    }
+                }
+                return;
+            }
+
+            const btnElegir = e.target.closest('.ex-dd-choose');
+            if (btnElegir) {
+                e.stopPropagation();
+                elegir(btnElegir.getAttribute('data-id'));
+                return;
+            }
+
+            if (e.target.closest('.ex-dd-preview')) { e.stopPropagation(); return; }
+
             const item = e.target.closest('.exercise-dropdown-item');
             if (!item || !item.getAttribute('data-id')) return;
-
-            const id = item.getAttribute('data-id');
-            const name = item.getAttribute('data-name');
-            const vid = item.getAttribute('data-video');
-
-            hiddenInput.value = id;
-            input.value = name;
-            dropdown.classList.add('d-none');
-            evaluarRecordPersonal(cardEl, false);
-
-            if (btnAlt) {
-                btnAlt.classList.remove('d-none');
-                btnAlt.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openAlternativesModal(cardEl); };
-            }
-
-            if (vid && vid !== 'null' && vid !== '') {
-                btnVideo.classList.remove('d-none');
-                btnVideo.title = "Ver GIF del ejercicio";
-                btnVideo.onclick = (ev) => { ev.preventDefault(); abrirVideo(vid, name); };
-            } else {
-                btnVideo.classList.add('d-none');
-            }
+            elegir(item.getAttribute('data-id'));
         });
+    }
+
+    // Deja la tarjeta de "Registrar" lista para un ejercicio: nombre, botones de video y
+    // variantes, "Cómo hacerlo" y la sugerencia de series/reps/peso.
+    function asignarEjercicioACard(cardEl, ex, opciones = {}) {
+        const input = cardEl.querySelector('.exercise-search-input');
+        const hiddenInput = cardEl.querySelector('.exercise-select');
+        const btnVideo = cardEl.querySelector('.btn-video');
+        const btnAlt = cardEl.querySelector('.btn-alternatives');
+
+        hiddenInput.value = ex.ID_Ejercicio;
+        input.value = ex.nombre;
+
+        if (btnAlt) {
+            btnAlt.classList.remove('d-none');
+            btnAlt.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openAlternativesModal(cardEl); };
+        }
+
+        const vid = mediaDe(ex);
+        if (vid) {
+            btnVideo.classList.remove('d-none');
+            btnVideo.title = "Ver video del ejercicio";
+            btnVideo.onclick = (ev) => { ev.preventDefault(); abrirVideo(vid, ex.nombre, ex.descripcion || ''); };
+        } else {
+            btnVideo.classList.add('d-none');
+        }
+
+        actualizarInfoCard(cardEl, ex, opciones);
+        evaluarRecordPersonal(cardEl, false);
+    }
+
+    function setupExerciseAutocomplete(cardEl, initialId = '', initialName = '', opciones = {}) {
+        const input = cardEl.querySelector('.exercise-search-input');
+        const dropdown = cardEl.querySelector('.exercise-dropdown-results');
+
+        if (initialId && initialName) {
+            const exObj = buscarEjercicioPorId(initialId) || { ID_Ejercicio: initialId, nombre: initialName };
+            asignarEjercicioACard(cardEl, Object.assign({}, exObj, { nombre: initialName }), opciones);
+        }
+
+        crearBuscadorEjercicios(input, dropdown, (ex) => asignarEjercicioACard(cardEl, ex));
     }
 
     function setupEditorAutocomplete() {
@@ -1624,56 +1782,104 @@
         const dropdown = document.getElementById('editor-dropdown-results');
         if (!input || !dropdown) return;
 
-        const renderEditorDropdown = function(filterQuery = '') {
-            const q = filterQuery.toLowerCase().trim();
-            const filtered = allExercises.filter(e => !q
-                || e.nombre.toLowerCase().includes(q)
-                || (e.body_part_es && e.body_part_es.toLowerCase().includes(q))
-                || (e.target_muscle_es && e.target_muscle_es.toLowerCase().includes(q))
-                || (e.equipment_es && e.equipment_es.toLowerCase().includes(q)));
-
-            if (filtered.length === 0) {
-                dropdown.innerHTML = '<div class="exercise-dropdown-item text-secondary">Sin coincidencias</div>';
-            } else {
-                const maxShow = 40;
-                const visible = filtered.slice(0, maxShow);
-                let html = visible.map(e => `
-                    <div class="exercise-dropdown-item" data-id="${e.ID_Ejercicio}" data-name="${e.nombre}">
-                        <span>${e.nombre}</span>
-                        <small class="badge bg-secondary opacity-75">${e.body_part_es || ''}</small>
-                    </div>
-                `).join('');
-                if (filtered.length > maxShow) {
-                    html += `<div class="exercise-dropdown-item text-secondary small" style="cursor:default;">Mostrando ${maxShow} de ${filtered.length} ejercicios — escribí para filtrar...</div>`;
-                }
-                dropdown.innerHTML = html;
-            }
-            dropdown.classList.remove('d-none');
-        };
-
-        input.addEventListener('focus', () => renderEditorDropdown(input.value));
-        input.addEventListener('click', (e) => { e.stopPropagation(); renderEditorDropdown(input.value); });
-        input.addEventListener('input', () => renderEditorDropdown(input.value));
-
-        dropdown.addEventListener('click', (e) => {
-            const item = e.target.closest('.exercise-dropdown-item');
-            if (!item || !item.getAttribute('data-id')) return;
-
-            const id = item.getAttribute('data-id');
-            const name = item.getAttribute('data-name');
-
-            editorExercises.push({ id: id, nombre: name });
+        crearBuscadorEjercicios(input, dropdown, (ex) => {
+            editorExercises.push({ id: ex.ID_Ejercicio, nombre: ex.nombre });
             renderEditorList();
             input.value = '';
-            dropdown.classList.add('d-none');
         });
     }
 
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.exercise-autocomplete-wrapper')) {
-            document.querySelectorAll('.exercise-dropdown-results').forEach(d => d.classList.add('d-none'));
+            document.querySelectorAll('.exercise-dropdown-results').forEach(d => {
+                d.classList.add('d-none');
+                cerrarPreviews(d);
+            });
         }
     });
+
+    // =====================================================================
+    // SUGERENCIA DE SERIES / REPS / PESO
+    // La calcula el servidor (RecomendadorCargas.php) con sexo, peso, altura, edad,
+    // tipo de entrenamiento (Clase) y, si existe, el historial del ejercicio.
+    // =====================================================================
+    const recoCache = {}; // ID_Ejercicio -> Promise<recomendacion|null>
+
+    function obtenerRecomendacion(idEjercicio) {
+        const id = String(idEjercicio);
+        if (!recoCache[id]) {
+            recoCache[id] = apiFetch(`api/recomendacion.php?ids=${encodeURIComponent(id)}`)
+                .then(d => (d && d.ok && d.data && d.data[id]) ? d.data[id] : null)
+                .catch(() => null);
+            // Si falló, que se pueda reintentar más tarde
+            recoCache[id].then(r => { if (!r) delete recoCache[id]; });
+        }
+        return recoCache[id];
+    }
+
+    function fmtNum(n) { return String(Math.round(parseFloat(n) * 10) / 10).replace('.', ','); }
+
+    function textoRecomendacion(reco) {
+        let t = `${reco.series} × ${reco.reps}${reco.unidad === 'seg' ? ' seg' : (reco.unidad === 'min' ? ' min' : '')}`;
+        if (reco.peso_kg > 0) t += ` · ${fmtNum(reco.peso_kg)} kg${reco.por_mano ? ' c/mano' : ''}`;
+        else if (reco.peso_kg === 0 && reco.unidad !== 'min') t += ' · peso corporal';
+        if (reco.descanso_seg > 0) {
+            const s = reco.descanso_seg;
+            t += ` · descanso ${s >= 60 ? (s % 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s / 60 + ' min') : s + ' seg'}`;
+        }
+        return t;
+    }
+
+    function aplicarRecomendacion(cardEl, reco) {
+        const w = cardEl.querySelector('.weight-input');
+        const r = cardEl.querySelector('.reps-input');
+        const s = cardEl.querySelector('.sets-input');
+        if (w) w.value = (reco.peso_kg === null || reco.peso_kg === undefined) ? 0 : reco.peso_kg;
+        if (r) r.value = reco.reps;
+        if (s) s.value = reco.series;
+        evaluarRecordPersonal(cardEl, false);
+    }
+
+    function pintarRecoEnCard(cardEl, reco, autocompletar) {
+        const recoEl = cardEl.querySelector('.exercise-reco');
+        if (!recoEl) return;
+        const fuente = reco.fuente === 'historial' ? 'según tu último entrenamiento' : 'para tu perfil';
+        recoEl.innerHTML = `
+            <div class="reco-main">
+                <span><i class="fas fa-lightbulb me-1"></i>Sugerido ${fuente}: <b>${esc(textoRecomendacion(reco))}</b></span>
+                <button type="button" class="reco-why" title="¿De dónde sale?" aria-label="Ver de dónde sale la sugerencia"><i class="far fa-question-circle"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-warning rounded-pill btn-usar-reco">Usar</button>
+            </div>
+            <div class="reco-detalle d-none">${esc(reco.detalle || '')}</div>`;
+        recoEl.querySelector('.btn-usar-reco').onclick = (ev) => { ev.preventDefault(); aplicarRecomendacion(cardEl, reco); };
+        recoEl.querySelector('.reco-why').onclick = (ev) => { ev.preventDefault(); recoEl.querySelector('.reco-detalle').classList.toggle('d-none'); };
+        recoEl.classList.remove('d-none');
+
+        // Autocompletar: al iniciar una rutina, o si la tarjeta todavía está vacía.
+        const w = cardEl.querySelector('.weight-input');
+        const r = cardEl.querySelector('.reps-input');
+        if (autocompletar || ((!w || w.value === '') && (!r || r.value === ''))) {
+            aplicarRecomendacion(cardEl, reco);
+        }
+    }
+
+    function actualizarInfoCard(cardEl, ex, opciones = {}) {
+        const info = cardEl.querySelector('.exercise-info');
+        if (!info) return;
+        info.querySelector('.howto-text').textContent = ex.descripcion || 'Este ejercicio todavía no tiene descripción cargada.';
+        info.classList.remove('d-none');
+
+        const recoEl = info.querySelector('.exercise-reco');
+        recoEl.classList.add('d-none');
+        recoEl.innerHTML = '';
+        const id = String(ex.ID_Ejercicio);
+        cardEl.dataset.recoFor = id;
+        obtenerRecomendacion(id).then(reco => {
+            // Si mientras tanto se cambió de ejercicio, se descarta esta respuesta
+            if (!reco || cardEl.dataset.recoFor !== id) return;
+            pintarRecoEnCard(cardEl, reco, !!opciones.autocompletar);
+        });
+    }
 
     function evaluarRecordPersonal(cardEl, celebrate = true) {
         const hidInput = cardEl.querySelector('.exercise-select');
@@ -1722,10 +1928,10 @@
         delete cardEl.dataset.celebrated;
     }
 
-    function addExerciseCard(initialId = '', initialName = '') { 
-        const c = document.getElementById('exercise-template').content.cloneNode(true); 
+    function addExerciseCard(initialId = '', initialName = '', opciones = {}) {
+        const c = document.getElementById('exercise-template').content.cloneNode(true);
         const cardEl = c.querySelector('.exercise-card');
-        setupExerciseAutocomplete(cardEl, initialId, initialName);
+        setupExerciseAutocomplete(cardEl, initialId, initialName, opciones);
         
         cardEl.querySelector('.remove-card').addEventListener('click', e => e.target.closest('.exercise-card').remove()); 
 
@@ -1821,21 +2027,39 @@
                     if (!data.ejercicios || data.ejercicios.length === 0) {
                         htmlList = '<div class="text-secondary small p-3 text-center">Esta rutina no tiene ejercicios asignados aún.</div>';
                     } else {
+                        // Resumen de con qué datos se calculó la sugerencia de series/reps/peso
+                        const pr = data.perfil_recomendacion;
+                        if (pr) {
+                            const datos = [`<b class="text-white">${esc(pr.objetivo)}</b>`];
+                            if (pr.peso > 0) datos.push(`${fmtNum(pr.peso)} kg`);
+                            if (pr.altura_m > 0) datos.push(`${parseFloat(pr.altura_m).toFixed(2).replace('.', ',')} m`);
+                            if (pr.edad) datos.push(`${pr.edad} años`);
+                            htmlList += `<div class="vr-reco-perfil"><i class="fas fa-lightbulb text-warning me-1"></i>Series, reps y peso sugeridos para vos (${datos.join(' · ')}). Al tocar <b class="text-white">Iniciar</b> se cargan solos y los podés ajustar.`
+                                + (pr.perfil_completo ? '' : `<div class="mt-1 text-warning">Completá sexo, peso y altura en tu perfil para que la sugerencia sea más precisa.</div>`)
+                                + `</div>`;
+                        }
+
                         data.ejercicios.forEach(ex => {
+                            const reco = ex.recomendacion;
+                            if (reco) recoCache[String(ex.ID_Ejercicio)] = Promise.resolve(reco);
+
                             let icon = '<i class="fas fa-dumbbell text-secondary me-3"></i>';
                             let estilo = '';
                             let claseTexto = 'text-white';
                             let accion = '';
 
-                            let archivoMedia = ex.gif || ex.video;
-                            if (archivoMedia) {
+                            if (mediaDe(ex)) {
                                 icon = '<i class="fas fa-play-circle text-primary me-3 fs-5"></i>';
                                 estilo = 'cursor: pointer;';
                                 claseTexto = 'text-primary fw-bold';
-                                accion = `onclick="abrirVideo('${archivoMedia}', '${ex.nombre}')"`;
+                                accion = `onclick="abrirVideoEjercicio(${parseInt(ex.ID_Ejercicio, 10)})"`;
                             }
 
-                            htmlList += `<div class="d-flex align-items-center mb-2 bg-dark p-3 rounded border border-secondary" ${accion} style="${estilo}">${icon}<div class="${claseTexto} small">${ex.nombre}</div></div>`; 
+                            htmlList += `<div class="mb-2 bg-dark p-3 rounded border border-secondary">`
+                                + `<div class="d-flex align-items-center" ${accion} style="${estilo}">${icon}<div class="${claseTexto} small">${esc(ex.nombre)}</div></div>`
+                                + (ex.descripcion ? `<div class="text-secondary mt-1" style="font-size:0.78rem;">${esc(ex.descripcion)}</div>` : '')
+                                + (reco ? `<div class="vr-reco mt-2"><i class="fas fa-lightbulb me-1"></i>Sugerido: <b>${esc(textoRecomendacion(reco))}</b></div>` : '')
+                                + `</div>`;
                         });
                     }
                     document.getElementById('vr-exercises-list').innerHTML = htmlList;
@@ -1962,11 +2186,11 @@
 
     // --- BÚSQUEDA Y FILTRADO POR TECLADO ---
     window.filtrarSelectsEjercicio = function(query) {
-        const q = query.toLowerCase().trim();
+        const q = normTxt(query);
         document.querySelectorAll('#exercises-list .exercise-select').forEach(sel => {
             Array.from(sel.options).forEach(opt => {
                 if (!opt.value) return;
-                const txt = opt.text.toLowerCase();
+                const txt = normTxt(opt.text);
                 if (!q || txt.includes(q)) {
                     opt.style.display = '';
                 } else {
@@ -1977,12 +2201,12 @@
     }
 
     window.filtrarSelectEditor = function(query) {
-        const q = query.toLowerCase().trim();
+        const q = normTxt(query);
         const sel = document.getElementById('editor-select-add');
         if (!sel) return;
         Array.from(sel.options).forEach(opt => {
             if (!opt.value) return;
-            const txt = opt.text.toLowerCase();
+            const txt = normTxt(opt.text);
             if (!q || txt.includes(q)) {
                 opt.style.display = '';
             } else {
@@ -2563,9 +2787,10 @@
         const container = document.getElementById('exercises-list'); 
         container.innerHTML = ''; 
         
-        currentRoutineExercises.forEach(ex => { 
-            addExerciseCard(ex.ID_Ejercicio, ex.nombre);
-        }); 
+        // Cada tarjeta arranca con las series, reps y peso sugeridos para el usuario
+        currentRoutineExercises.forEach(ex => {
+            addExerciseCard(ex.ID_Ejercicio, ex.nombre, { autocompletar: true });
+        });
 
         const vrModalEl = document.getElementById('viewRoutineModal');
         const vrModal = bootstrap.Modal.getInstance(vrModalEl);

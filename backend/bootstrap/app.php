@@ -156,6 +156,11 @@ switch ($uri) {
         (new App\Http\Controllers\RutinaController)->detalle(new Illuminate\Http\Request($_REQUEST));
         break;
 
+    case '/recomendacion':
+    case '/recomendacion.php':
+        (new App\Http\Controllers\RutinaController)->recomendaciones(new Illuminate\Http\Request($_REQUEST));
+        break;
+
     case '/crear-rutina':
     case '/crear_rutina.php':
     case '/guardar_rutina_usuario.php':

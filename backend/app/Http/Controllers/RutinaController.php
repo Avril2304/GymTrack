@@ -6,6 +6,8 @@ use App\Models\Rutina;
 use App\Models\Usuario;
 use App\Models\Ejercitacion;
 use App\Models\UsuarioRutinaDia;
+use App\Models\Ejercicio;
+use App\Services\RecomendadorCargas;
 use Illuminate\Http\Request;
 
 class RutinaController
@@ -105,14 +107,63 @@ class RutinaController
                 }
             }
 
+            // Series / reps / peso sugeridos para este usuario (perfil + tipo de entrenamiento + historial).
+            $perfilReco = null;
+            if ($uid > 0 && $resultEjercicios) {
+                try {
+                    $usuario = Usuario::with('clase')->find($uid);
+                    $reco = new RecomendadorCargas($usuario, array_column($resultEjercicios, 'ID_Ejercicio'));
+                    foreach ($resultEjercicios as $i => $arr) {
+                        $resultEjercicios[$i]['recomendacion'] = $reco->recomendar($arr);
+                    }
+                    $perfilReco = $reco->resumenPerfil();
+                } catch (\Throwable $e) {
+                    // La recomendación es un extra: si falla, la rutina se muestra igual.
+                    $perfilReco = null;
+                }
+            }
+
             return response()->json([
                 'ok' => true,
                 'rutina' => $rutina->toArray(),
                 'es_favorita' => $esFavorita,
-                'ejercicios' => $resultEjercicios
+                'ejercicios' => $resultEjercicios,
+                'perfil_recomendacion' => $perfilReco
             ]);
         } catch (\Exception $e) {
             return response()->json(['ok' => false, 'msg' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Recomendación de series, repeticiones y peso para uno o varios ejercicios sueltos
+     * (por ejemplo, cuando el usuario agrega un ejercicio a mano en "Registrar").
+     * GET /recomendacion?ids=12,40
+     */
+    public function recomendaciones(Request $request)
+    {
+        $uid = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+        if ($uid <= 0) {
+            return response()->json(['ok' => false, 'msg' => 'No autorizado. Iniciá sesión primero.'], 401);
+        }
+
+        $ids = $request->query('ids', '');
+        $ids = is_array($ids) ? $ids : explode(',', (string) $ids);
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $ids)))), 0, 50);
+        if (!$ids) {
+            return response()->json(['ok' => false, 'msg' => 'Faltan ejercicios']);
+        }
+
+        try {
+            $usuario = Usuario::with('clase')->find($uid);
+            $reco = new RecomendadorCargas($usuario, $ids);
+            $data = [];
+            foreach (Ejercicio::whereIn('ID_Ejercicio', $ids)->get() as $ej) {
+                $data[(string) $ej->ID_Ejercicio] = $reco->recomendar($ej);
+            }
+            return response()->json(['ok' => true, 'data' => (object) $data, 'perfil' => $reco->resumenPerfil()]);
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'msg' => 'No se pudo calcular la recomendación']);
         }
     }
 
